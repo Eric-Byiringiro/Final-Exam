@@ -1,0 +1,177 @@
+---
+title: "Untitled"
+author: "101389 Eric BYIRINGIRO"
+date: "2025-10-19"
+output:
+  html_document: default
+  pdf_document: default
+---
+
+```{r }
+
+library(dplyr)    # for data manipulation
+library(lubridate) # for date handling
+library(ggplot2)  # for plotting
+library(dplyr)
+install.packages("epiR")
+install.packages("")
+```
+```{r}
+#import dataset
+dataset <- read.csv("pathogen_dataset.xlsx - Sheet1.csv")
+head(dataset)
+
+```
+```{r}
+#number of observations in dtaset
+str(dataset)
+#we have 3040 observation and 31 variables
+```
+```{r}
+#Clean dataset
+
+#1.check and remove NA
+sum(is.na(dataset))
+dataset_rm<-na.omit(dataset)
+sum(is.na(dataset_rm))
+dataset_rm_copy<- dataset_rm
+
+```
+```{r}
+#checking duplicate
+sum(duplicated(dataset_rm))
+#remove duplicatare
+dataset_rm_du<-distinct(dataset_rm)
+sum(duplicated(dataset_rm_du))
+```
+```{r}
+#select only numeric variables
+numeric_data <- select(dataset_rm_du,-ID,-Year,-Sex,-Education,-WaterSource,-BoiledWater,-HandWashing,-ToiletType,-Site,-bact_isolated)
+#Checking outliers in 
+boxplot(numeric_data, main="Checking Outliers", las=2, na.action = na.omit)
+```
+```{r}
+# Winsorize data: replace outliers with whisker limits
+winsorize <- function(x) {
+  Q1 <- quantile(x, 0.25, na.rm = TRUE)
+  Q3 <- quantile(x, 0.75, na.rm = TRUE)
+  IQR_value <- Q3 - Q1
+  lower <- Q1 - 1.5 * IQR_value
+  upper <- Q3 + 1.5 * IQR_value
+  x[x < lower] <- lower
+  x[x > upper] <- upper
+  return(x)
+}
+
+# Apply to all numeric columns
+cleaned_data_bacteri <- as.data.frame(lapply(numeric_data, winsorize))
+
+boxplot(cleaned_data_bacteri, main="Checking Outliers", las=2, na.action = na.omit)
+```
+```{r}
+
+non_numeric_data <- select(dataset_rm_du,ID,Year,Sex,Education,WaterSource,BoiledWater,HandWashing,ToiletType,Site,bact_isolated)
+head(non_numeric_data)
+```
+```{r}
+
+Bacteri_data_cleaned$bact_isolated[Bacteri_data_cleaned$bact_isolated %in% c("None")] <- NA
+```
+```{r}
+sum(is.na(Bacteri_data_cleaned))
+final_bacteri_cleaned<-na.omit(Bacteri_data_cleaned)
+sum(is.na(final_bacteri_cleaned))
+```
+```{r}
+#ggplot2
+library(ggplot2)
+
+table(final_bacteri_cleaned$bact_isolated)
+
+#barplot(mtcars$cyl)
+barplot(table(final_bacteri_cleaned$bact_isolated),main="prevelence of bact",xlab="Bact isolated",ylab = "Number of cases")
+```
+```{r}
+
+summary_table <- final_bacteri_cleaned %>%
+  group_by(bact_isolated, Site) %>%
+  summarise(Total_Cases = n()) %>%
+  arrange(bact_isolated, Site)
+summary_table
+```
+```{r}
+ggplot(summary_table, aes(x=Site,y=Total_Cases,fill = bact_isolated)) +geom_col(position = "Dodge") +xlab("Site
+                                                                                                          ") +  ylab("Number of Cases") + ggtitle("Distribution of Lab Results by Province")
+```
+```{r}
+trend<-select(final_bacteri_cleaned,bact_isolated,Year)
+summary_table_year <- final_bacteri_cleaned %>% group_by(bact_isolated, Year>2014)
+
+hist(summary_table_year$Year,col = "blue")
+
+
+```
+
+
+```{r}
+young<-select(final_bacteri_cleaned,bact_isolated,Age)
+summary_table_young <- young %>%
+  group_by(bact_isolated, Age>16)
+
+
+```
+```{r}
+Old<-select(final_bacteri_cleaned,bact_isolated,Age)
+summary_table_old <- Old %>%
+  group_by(bact_isolated, Age<16)
+
+```
+```{r}
+
+
+ggplot(summary_table_young,aes(x=Age,y=Age,fill = bact_isolated)) +geom_col()+xlab("Site
+                                                                                                          ") +  ylab("Number of Cases") + ggtitle("young bact_isolated")
+```
+```{r}
+
+ggplot(summary_table_old,aes(x=Age,y=Age,fill = bact_isolated)) +geom_col()+xlab("Site
+                                                                                                          ") +  ylab("Number of Cases") + ggtitle("Adult bact_isolated")
+```
+```{r}
+#8.I
+fit_mul <- lm(Var1 ~  + Age + Var2+Var5+Sex+Education+BoiledWater, data=final_bacteri_cleaned)
+summary(fit_mul)
+```
+
+```{r}
+#8 II
+fit <- lm(Var1~Age,data=final_bacteri_cleaned)
+
+```
+```{r}
+#8 III
+summary(fit)
+```
+```{r}
+#8 I#8 III
+plot(final_bacteri_cleaned$Age, final_bacteri_cleaned$Var1, xlab = "Var1", ylab = "Ages")
+abline(fit)
+```
+```{r}
+#8.V
+fit2 <- lm(Var1 ~ Age , data=final_bacteri_cleaned)
+par(mfrow=c(2,2))
+plot(fit2)
+```
+```{r}
+#8 VI
+fit3 <- lm(Var1~Var2,data=final_bacteri_cleaned)
+summary(fit3)
+```
+```{r}
+#8 VIII
+
+
+#The Strounger predictor is Age
+```
+
